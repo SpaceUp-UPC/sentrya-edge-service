@@ -44,19 +44,20 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 - [ ] Agregar los `metricType` `humidity`, `intrusion`, `escalation` y `device_error` (hoy asume `temperature`, `voltage`, `sound`).
 - [ ] `device_error` se publica con el `deviceId` del dispositivo `humidity` y `metricType: device_error`. Confirmar que lo aceptan así o si prefieren un dispositivo propio.
 - [ ] Confirmar que umbral máximo 0 genera alerta con valor 1 ("lecturas evento", ADR 0001).
-- [ ] Confirmar que aceptan los campos extra (`readingId`, `measuredAt`, `reason`, `eventId`, `evidenceRef`) sin rechazar la lectura (pruebas simuladas del 2026-11-28, 21:33–21:35 hora Perú).
+- [x] Aceptan los campos extra (`readingId`, `measuredAt`, `reason`, `eventId`, `evidenceRef`) sin rechazar la lectura (pruebas simuladas del 2026-11-28).
 - [x] `localState` **ya no es un campo extra**: IoT Monitoring considera anómala una lectura fuera del umbral **o** con `localState` WARNING/CRITICAL. No renombrar el campo ni sus valores sin avisar. La humedad publicaba `state` en vez de `localState`; corregido.
-- [ ] ¿IoT Monitoring trata `localState` LOW/HIGH de humedad como anomalía, o solo WARNING/CRITICAL?
+- [x] IoT Monitoring solo entiende `localState` NORMAL/WARNING/CRITICAL; LOW/HIGH de humedad se ignoran. Decisión: no cambiar nada. HIGH ya alerta por el umbral numérico (`maxValue` 95 = `high_above`); LOW no alerta a propósito (el edge lo corrige con el humidificador y en el perfil demo LOW está casi en la humedad de la sala).
+- [x] Validación desde la nube probada de punta a punta el 2026-11-28 (intrusión simulada, sin maqueta): `POST /api/v1/alerts/{alertId}/validation` de IoT Monitoring publica `{"decision", "eventId"}` en `sentrya/1/security/validation`. `confirm` → el edge escala (`reason: confirmed`) y la alerta queda `acknowledged`; `reject` → el edge apaga la sirena sin escalar y la alerta queda `closed`. La alerta aparece en la nube ~2 s después de la intrusión.
 - [x] Alertas: una por dispositivo y métrica mientras haya otra abierta de severidad igual o mayor (intrusión y escalamiento: una por evento). Solo *close* libera el bloqueo; *acknowledge* no. Ver README, "Reiniciar entre corridas".
 - [ ] `evidenceRef` es una ruta local (`evidence/<eventId>.png`); la nube no puede descargar la foto. ¿Hace falta subirla o basta la referencia para la demo?
 - [x] Autenticación de dispositivos en el broker. IoT Monitoring desplegó el `docker-compose.deploy.yml` de este repo (Mosquitto con usuario y contraseña, sin TLS) en una VM de Azure, `tcp://20.115.8.2:1883`; el edge usa el usuario `sentrya-edge`. Conexión del edge comprobada el 2026-11-28.
 - [x] Dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` registrados en IoT Monitoring. Lectura de temperatura simulada verificada de punta a punta (edge → broker → IoT Monitoring) el 2026-11-28.
-- [x] `1-intrusion`, `1-escalation` y `device_error` (en `1-humidity`) no necesitan umbral propio: IoT Monitoring aplica por defecto un máximo de 0. Pendiente que confirme las alertas de las pruebas simuladas del 2026-11-28.
+- [x] `1-intrusion`, `1-escalation` y `device_error` (en `1-humidity`) no necesitan umbral propio: IoT Monitoring aplica por defecto un máximo de 0. Alertas de las pruebas simuladas del 2026-11-28 confirmadas por IoT Monitoring (campos extra guardados sin rechazos).
 - [x] Temperatura: la nube alerta por `localState` WARNING o CRITICAL, sin importar el `maxValue` numérico.
 
-### Nube → edge (todavía no lo implementan)
+### Nube → edge
 
-- [ ] Tópicos `commands`, `security/validation` y `config`. El edge ya está suscrito.
+- [x] IoT Monitoring ya los implementa (OpenAPI v0.2.0 en `/docs`): `POST /api/v1/alerts/{alertId}/validation`, `POST /api/v1/spaces/{spaceId}/commands/{target}` y `PUT /api/v1/spaces/{spaceId}/edge-config`. `security/validation` está probado; `commands` y `config` todavía no.
 - [ ] `commands`: el segmento `{deviceId}` se resuelve con `devices.yaml`; si no coincide, se toma como nombre del actuador (`valve`, `lock`, `humidifier`). El `deviceId` de `humidity` se interpreta como el humidificador. Confirmar cómo identificarán los actuadores.
 - [ ] `config`: el payload es el árbol de umbrales (como el YAML, parcial) o `{"thresholds": {...}}`. El edge **ignora los mensajes con flag retain**, porque el YAML manda en cada arranque (§6); solo aplica la config publicada mientras está conectado. Confirmar que les sirve.
 

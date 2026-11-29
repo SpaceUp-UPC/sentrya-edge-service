@@ -46,8 +46,8 @@ Están en `edge/config/profiles/demo.yaml`. Si cambias algo, **reinicia el edge*
 | `humidity.off_at` | 90 % | Desde aquí se apaga el humidificador |
 | `humidity.high_above` | 95 % | 3 lecturas seguidas encima: HIGH |
 | `security.correlation_window_seconds` | 10 s | Tiempo máximo entre persona y ruido para que sea intrusión |
-| `security.validation_window_seconds` | 5 s | Tiempo para responder `confirm` / `reject` |
-| `security.siren_max_seconds` | 5 s | Duración de la sirena tras confirmar o vencer la ventana |
+| `security.validation_window_seconds` | 30 s | Tiempo para responder `confirm` / `reject` |
+| `security.siren_max_seconds` | 15 s | Duración de la sirena tras confirmar o vencer la ventana |
 
 > La ventana de validación de 5 s es corta para explicar en vivo. Si quieres tiempo para mostrar el `reject`, súbela a 15–30 s.
 
