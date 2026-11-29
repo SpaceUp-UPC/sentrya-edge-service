@@ -128,7 +128,7 @@ Equivalencias (los ids están en `edge/config/devices.yaml`):
 
 | Dispositivo en la nube | Umbral | Valor del edge que debe coincidir |
 |---|---|---|
-| `1-temperature` | `maxValue` | `temperature.t1_warning` o `temperature.t2_critical` (según desde qué estado se quiera la alerta) |
+| `1-temperature` | `maxValue` | Respaldo: IoT Monitoring ya alerta cuando el edge manda `localState` WARNING o CRITICAL. Conviene que sea ≥ `temperature.t1_warning` para no alertar antes que el edge |
 | `1-humidity` | `maxValue` | `humidity.high_above` |
 | `1-humidity` | `minValue` | `humidity.on_below`, si se quiere alerta por humedad baja (con 0 nunca alerta) |
 | `1-intrusion`, `1-escalation` | `maxValue` | Siempre `0`: el edge publica `value: 1` ("lecturas evento", ADR 0001) |
@@ -284,6 +284,8 @@ curl -s -X POST $A/demo/reset; echo
 ```
 
 Todos los subsistemas vuelven al estado inicial y se apagan sirena, buzzer, ventilador y humidificador. El muestreo vuelve a 30 s. Se conserva el modo AUTO/MANUAL y la cerradura no se toca.
+
+En la nube, IoT Monitoring no crea otra alerta de temperatura, humedad o `device_error` mientras haya una abierta del mismo dispositivo y métrica con severidad igual o mayor. Volver a la normalidad no la cierra, y **reconocerla (acknowledge) no la libera: hay que cerrarla (close)**, por la app o por la API de IoT Monitoring. Antes de cada corrida, y justo antes de la expo, cerrar las alertas abiertas de `1-temperature` y `1-humidity`. Intrusión y escalamiento generan una alerta por evento y no hace falta cerrarlas.
 
 Si un sensor falla en vivo, `POST /api/v1/simulate/readings` acepta el mismo cuerpo que `/readings`, o varias lecturas con `{"readings": [...]}`.
 
