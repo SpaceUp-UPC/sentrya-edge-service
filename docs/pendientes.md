@@ -47,7 +47,10 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 - [ ] Confirmar que ignoran los campos extra (`readingId`, `measuredAt`, `localState`, `reason`, `eventId`, `evidenceRef`).
 - [ ] `evidenceRef` es una ruta local (`evidence/<eventId>.png`); la nube no puede descargar la foto. ¿Hace falta subirla o basta la referencia para la demo?
 - [x] Autenticación de dispositivos en el broker. IoT Monitoring desplegó el `docker-compose.deploy.yml` de este repo (Mosquitto con usuario y contraseña, sin TLS) en una VM de Azure, `tcp://20.115.8.2:1883`; el edge usa el usuario `sentrya-edge`. Conexión del edge comprobada el 2026-11-28.
-- [ ] IoT Monitoring todavía no registra los dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` (falta un token del IAM). Hasta entonces la nube rechaza las lecturas, pero el broker devuelve el PUBACK y el edge las marca como sincronizadas: **no hacer pruebas con la maqueta antes del registro**. Además, `device_error` sale con el id de humidity: confirmar que IoT Monitoring acepta ese `metricType` en ese dispositivo.
+- [x] Dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` registrados en IoT Monitoring. Lectura de temperatura simulada verificada de punta a punta (edge → broker → IoT Monitoring) el 2026-11-28.
+- [ ] `1-intrusion` y `1-escalation` se registraron sin `thresholds`: agregar `maxValue: 0` para que el valor 1 genere alerta (ADR 0001).
+- [ ] `device_error` sale con el id `1-humidity`, que solo tiene umbral para `humidity`: agregarle un umbral `device_error` con `maxValue: 0` o registrar un dispositivo aparte.
+- [ ] Decidir si la alerta de temperatura en la nube va en T1 (warning) o en T2 (critical); hoy `maxValue` = 32 = T1 del perfil demo. Ver README, "Cambiar umbrales".
 
 ### Nube → edge (todavía no lo implementan)
 
