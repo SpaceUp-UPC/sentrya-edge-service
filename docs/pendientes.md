@@ -46,7 +46,8 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 - [ ] Confirmar que umbral máximo 0 genera alerta con valor 1 ("lecturas evento", ADR 0001).
 - [ ] Confirmar que ignoran los campos extra (`readingId`, `measuredAt`, `localState`, `reason`, `eventId`, `evidenceRef`).
 - [ ] `evidenceRef` es una ruta local (`evidence/<eventId>.png`); la nube no puede descargar la foto. ¿Hace falta subirla o basta la referencia para la demo?
-- [ ] Autenticación de dispositivos en el broker. El repo trae `docker-compose.deploy.yml` (usuario y contraseña, sin TLS) para desplegarlo; `docker-compose.yml` sigue sin contraseña, solo para la laptop. ¿Qué broker se usa en la demo: el de IoT Monitoring o el `docker compose` de este repo?
+- [x] Autenticación de dispositivos en el broker. IoT Monitoring desplegó el `docker-compose.deploy.yml` de este repo (Mosquitto con usuario y contraseña, sin TLS) en una VM de Azure, `tcp://20.115.8.2:1883`; el edge usa el usuario `sentrya-edge`. Conexión del edge comprobada el 2026-11-28.
+- [ ] IoT Monitoring todavía no registra los dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` (falta un token del IAM). Hasta entonces la nube rechaza las lecturas, pero el broker devuelve el PUBACK y el edge las marca como sincronizadas: **no hacer pruebas con la maqueta antes del registro**. Además, `device_error` sale con el id de humidity: confirmar que IoT Monitoring acepta ese `metricType` en ese dispositivo.
 
 ### Nube → edge (todavía no lo implementan)
 

@@ -201,3 +201,14 @@ def test_paho_publisher_resubscribes_on_every_connect():
     publisher._on_connect(stub, None, None, 0, None)   # reconexion
     assert stub.subscribed == ["a/+/commands", "a/config"] * 2
     assert set(stub.callbacks) == {"a/+/commands", "a/config"}
+
+
+def test_paho_publisher_logs_a_refused_connection_and_does_not_subscribe(caplog):
+    stub = StubPahoClient()
+    publisher = PahoPublisher("tcp://broker:1883", username="edge", password="secreta", client=stub)
+    publisher.subscribe("a/config", lambda t, p: None)
+    with caplog.at_level("INFO", logger="edge.mqtt"):
+        publisher._on_connect(stub, None, None, 5, None)   # 5 = no autorizado (MQTT 3.1.1)
+    assert stub.subscribed == []
+    assert "rechazo la conexion" in caplog.text
+    assert "secreta" not in caplog.text
