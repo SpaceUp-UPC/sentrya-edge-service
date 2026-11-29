@@ -54,6 +54,8 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 - [x] Dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` registrados en IoT Monitoring. Lectura de temperatura simulada verificada de punta a punta (edge → broker → IoT Monitoring) el 2026-11-28.
 - [x] `1-intrusion`, `1-escalation` y `device_error` (en `1-humidity`) no necesitan umbral propio: IoT Monitoring aplica por defecto un máximo de 0. Alertas de las pruebas simuladas del 2026-11-28 confirmadas por IoT Monitoring (campos extra guardados sin rechazos).
 - [x] Temperatura: la nube alerta por `localState` WARNING o CRITICAL, sin importar el `maxValue` numérico.
+- [ ] La API de IoT Monitoring no permite editar los umbrales de un dispositivo ni borrarlo (registrar un id existente devuelve `ErrDeviceExists`). Hoy solo importa en humedad alta (`maxValue` 95 = `high_above`). Si hace falta cambiarlo, agregar un endpoint para editar umbrales (requiere redesplegar una vez).
+- [ ] Sin autorización por espacio en IoT Monitoring (`TODO` en `internal/application/edge.go`): cualquier usuario del IAM puede mandar órdenes a cualquier espacio, incluido desbloquear la cerradura. Mencionarlo en el informe como limitación conocida.
 
 ### Nube → edge
 

@@ -5,7 +5,6 @@ __pycache__/
 .pytest_cache/
 
 # Secretos
-.env
 
 # Datos locales del edge (edge.db, evidence/, known_faces/)
 data/
@@ -22,3 +21,5 @@ firmware/**/config.h
 
 # Broker desplegado: usuarios y contrasenas
 mosquitto/broker.env
+config.bat
+node_modules
