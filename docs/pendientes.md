@@ -57,7 +57,7 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 
 ### Nube → edge
 
-- [x] IoT Monitoring ya los implementa (OpenAPI v0.2.0 en `/docs`): `POST /api/v1/alerts/{alertId}/validation`, `POST /api/v1/spaces/{spaceId}/commands/{target}` y `PUT /api/v1/spaces/{spaceId}/edge-config`. `security/validation` está probado; `commands` y `config` todavía no.
+- [x] IoT Monitoring ya los implementa (OpenAPI v0.2.0 en `/docs`): `POST /api/v1/alerts/{alertId}/validation`, `POST /api/v1/spaces/{spaceId}/commands/{target}` y `PUT /api/v1/spaces/{spaceId}/edge-config`. Los tres probados de punta a punta el 2026-11-28: `commands/valve` (`open`/`close`) llega al edge como orden explícita, y `edge-config` (`{"temperature":{"t1_warning":31.5}}`) se publica sin retain y el edge lo aplica hasta el próximo reinicio.
 - [ ] `commands`: el segmento `{deviceId}` se resuelve con `devices.yaml`; si no coincide, se toma como nombre del actuador (`valve`, `lock`, `humidifier`). El `deviceId` de `humidity` se interpreta como el humidificador. Confirmar cómo identificarán los actuadores.
 - [ ] `config`: el payload es el árbol de umbrales (como el YAML, parcial) o `{"thresholds": {...}}`. El edge **ignora los mensajes con flag retain**, porque el YAML manda en cada arranque (§6); solo aplica la config publicada mientras está conectado. Confirmar que les sirve.
 
