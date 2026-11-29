@@ -115,6 +115,32 @@ MQTT_PASSWORD=<EDGE_MQTT_PASSWORD>
 
 IoT Monitoring se conecta al mismo host con su propio usuario y se suscribe a `sentrya/+/+/readings`. La conexión no va cifrada (sin TLS): basta para la demo del curso; para algo más serio, hay que poner un certificado y usar `MQTT_TLS=true`.
 
+## Cambiar umbrales
+
+Los umbrales viven en **dos lugares** que no se sincronizan solos:
+
+| Dónde | Para qué | Cómo se cambia |
+|---|---|---|
+| Edge: `edge/config/profiles/<THRESHOLD_PROFILE>.yaml` | Accionar ventilador, buzzer y humidificador | Editar el YAML y reiniciar el edge |
+| IoT Monitoring: `thresholds` de cada dispositivo | Generar las alertas en la nube | Actualizar el dispositivo por la API de IoT Monitoring (es un dato, no hace falta redesplegar) |
+
+Equivalencias (los ids están en `edge/config/devices.yaml`):
+
+| Dispositivo en la nube | Umbral | Valor del edge que debe coincidir |
+|---|---|---|
+| `1-temperature` | `maxValue` | Respaldo: IoT Monitoring ya alerta cuando el edge manda `localState` WARNING o CRITICAL. Conviene que sea ≥ `temperature.t1_warning` para no alertar antes que el edge |
+| `1-humidity` | `maxValue` | `humidity.high_above` |
+| `1-humidity` | `minValue` | `humidity.on_below`, si se quiere alerta por humedad baja (con 0 nunca alerta) |
+| `1-intrusion`, `1-escalation` | `maxValue` | Siempre `0`: el edge publica `value: 1` ("lecturas evento", ADR 0001) |
+
+Procedimiento mientras se calibra:
+
+1. Calibrar solo en el edge: editar el YAML y reiniciar las veces que haga falta.
+2. No tocar la nube durante la calibración.
+3. Al fijar los valores de la demo, pasarlos una sola vez a quien maneja IoT Monitoring para que actualice los dispositivos.
+
+Si no coinciden, el edge puede accionar sin que la nube alerte, o al revés. A futuro, IoT Monitoring podría publicar los umbrales en `sentrya/{SPACE_ID}/config` (el edge ya está suscrito), pero en cada arranque manda el YAML.
+
 ## Pruebas automáticas
 
 ```bash
@@ -258,6 +284,8 @@ curl -s -X POST $A/demo/reset; echo
 ```
 
 Todos los subsistemas vuelven al estado inicial y se apagan sirena, buzzer, ventilador y humidificador. El muestreo vuelve a 30 s. Se conserva el modo AUTO/MANUAL y la cerradura no se toca.
+
+En la nube, IoT Monitoring no crea otra alerta de temperatura, humedad o `device_error` mientras haya una abierta del mismo dispositivo y métrica con severidad igual o mayor. Volver a la normalidad no la cierra, y **reconocerla (acknowledge) no la libera: hay que cerrarla (close)**, por la app o por la API de IoT Monitoring. Antes de cada corrida, y justo antes de la expo, cerrar las alertas abiertas de `1-temperature` y `1-humidity`. Intrusión y escalamiento generan una alerta por evento y no hace falta cerrarlas.
 
 Si un sensor falla en vivo, `POST /api/v1/simulate/readings` acepta el mismo cuerpo que `/readings`, o varias lecturas con `{"readings": [...]}`.
 

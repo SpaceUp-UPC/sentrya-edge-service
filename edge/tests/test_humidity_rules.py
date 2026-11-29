@@ -175,7 +175,7 @@ def test_state_change_emits_immediate_telemetry_and_tick_every_60s():
     r = Runner()
     r.feed(35, 35)
     _, events = r.step(reading(35))
-    assert [(e.metric_type, e.data["value"], e.data["unit"], e.data["state"]) for e in events] \
+    assert [(e.metric_type, e.data["value"], e.data["unit"], e.data["localState"]) for e in events] \
         == [("humidity", 35, "%", "LOW")]
     _, e = r.step(TICK, advance=5)
     assert e == []
@@ -279,3 +279,15 @@ def test_http_manual_mode_via_demo_commands_and_survives_restart(make_harness):
 def test_http_invalid_mode_is_rejected(harness):
     assert harness.command("humidifier", "mode", mode="turbo").status_code == 400
     assert harness.command("valve", "mode", mode="manual").status_code == 400
+
+
+def test_http_humidity_telemetry_carries_local_state_like_temperature(harness):
+    # IoT Monitoring trata localState LOW/HIGH/WARNING/CRITICAL como anomalia: el campo debe
+    # llamarse igual que en temperatura y seguridad.
+    harness.heartbeat("node-2")
+    for _ in range(3):
+        post(harness, 35)
+    harness.tick()
+    payload = published(harness, "humidity")[-1]
+    assert payload["localState"] == "LOW"
+    assert "state" not in payload

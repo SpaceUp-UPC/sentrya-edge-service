@@ -158,7 +158,7 @@ class HumidityRules:
     def _telemetry(self, state, now):
         state["last_telemetry_at"] = now
         return Event("humidity", DEVICE_KEY,
-                     {"value": state["last_value"], "unit": "%", "state": state["state"]})
+                     {"value": state["last_value"], "unit": "%", "localState": state["state"]})
 
 
 MODULE = HumidityRules()

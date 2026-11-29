@@ -44,9 +44,15 @@ Dudas que no se resuelven solo con este repo. Mientras sigan abiertas, el códig
 - [ ] Agregar los `metricType` `humidity`, `intrusion`, `escalation` y `device_error` (hoy asume `temperature`, `voltage`, `sound`).
 - [ ] `device_error` se publica con el `deviceId` del dispositivo `humidity` y `metricType: device_error`. Confirmar que lo aceptan así o si prefieren un dispositivo propio.
 - [ ] Confirmar que umbral máximo 0 genera alerta con valor 1 ("lecturas evento", ADR 0001).
-- [ ] Confirmar que ignoran los campos extra (`readingId`, `measuredAt`, `localState`, `reason`, `eventId`, `evidenceRef`).
+- [ ] Confirmar que aceptan los campos extra (`readingId`, `measuredAt`, `reason`, `eventId`, `evidenceRef`) sin rechazar la lectura (pruebas simuladas del 2026-11-28, 21:33–21:35 hora Perú).
+- [x] `localState` **ya no es un campo extra**: IoT Monitoring considera anómala una lectura fuera del umbral **o** con `localState` WARNING/CRITICAL. No renombrar el campo ni sus valores sin avisar. La humedad publicaba `state` en vez de `localState`; corregido.
+- [ ] ¿IoT Monitoring trata `localState` LOW/HIGH de humedad como anomalía, o solo WARNING/CRITICAL?
+- [x] Alertas: una por dispositivo y métrica mientras haya otra abierta de severidad igual o mayor (intrusión y escalamiento: una por evento). Solo *close* libera el bloqueo; *acknowledge* no. Ver README, "Reiniciar entre corridas".
 - [ ] `evidenceRef` es una ruta local (`evidence/<eventId>.png`); la nube no puede descargar la foto. ¿Hace falta subirla o basta la referencia para la demo?
-- [ ] Autenticación de dispositivos en el broker. El repo trae `docker-compose.deploy.yml` (usuario y contraseña, sin TLS) para desplegarlo; `docker-compose.yml` sigue sin contraseña, solo para la laptop. ¿Qué broker se usa en la demo: el de IoT Monitoring o el `docker compose` de este repo?
+- [x] Autenticación de dispositivos en el broker. IoT Monitoring desplegó el `docker-compose.deploy.yml` de este repo (Mosquitto con usuario y contraseña, sin TLS) en una VM de Azure, `tcp://20.115.8.2:1883`; el edge usa el usuario `sentrya-edge`. Conexión del edge comprobada el 2026-11-28.
+- [x] Dispositivos `1-temperature`, `1-humidity`, `1-intrusion` y `1-escalation` registrados en IoT Monitoring. Lectura de temperatura simulada verificada de punta a punta (edge → broker → IoT Monitoring) el 2026-11-28.
+- [x] `1-intrusion`, `1-escalation` y `device_error` (en `1-humidity`) no necesitan umbral propio: IoT Monitoring aplica por defecto un máximo de 0. Pendiente que confirme las alertas de las pruebas simuladas del 2026-11-28.
+- [x] Temperatura: la nube alerta por `localState` WARNING o CRITICAL, sin importar el `maxValue` numérico.
 
 ### Nube → edge (todavía no lo implementan)
 

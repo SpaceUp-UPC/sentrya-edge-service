@@ -3,6 +3,15 @@ from urllib.parse import urlparse
 
 import paho.mqtt.client as mqtt
 
+from edge.shared.logging import get_logger
+
+log = get_logger("mqtt")
+
+
+def _failed(reason_code) -> bool:
+    """paho 2 entrega un ReasonCode; las pruebas pasan un entero (0 = aceptada)."""
+    return getattr(reason_code, "is_failure", reason_code != 0)
+
 
 class PahoPublisher:
     def __init__(self, broker_url: str, username: str = "", password: str = "", tls: bool = False,
@@ -18,6 +27,7 @@ class PahoPublisher:
             self._client.tls_set()
         self._client.reconnect_delay_set(min_delay=1, max_delay=30)
         self._client.on_connect = self._on_connect
+        self._client.on_disconnect = self._on_disconnect
 
     def subscribe(self, topic_filter: str, handler, qos: int = 1) -> None:
         """Registra la suscripcion; se rehace en cada conexion (tambien tras reconectar)."""
@@ -32,9 +42,20 @@ class PahoPublisher:
                                                         bool(message.retain)))
         self._client.subscribe(topic_filter, qos=qos)
 
-    def _on_connect(self, _client, _userdata, _flags, _reason_code, _properties=None) -> None:
+    def _on_connect(self, _client, _userdata, _flags, reason_code, _properties=None) -> None:
+        if _failed(reason_code):
+            # Usuario o contrasena incorrectos, cliente no autorizado, etc. paho reintenta solo.
+            log.warning("Broker MQTT %s:%s rechazo la conexion: %s (revisar MQTT_USERNAME / "
+                        "MQTT_PASSWORD en .env)", self._host, self._port, reason_code)
+            return
+        log.info("Conectado al broker MQTT %s:%s", self._host, self._port)
         for topic_filter, (handler, qos) in list(self._subscriptions.items()):
             self._apply(topic_filter, handler, qos)
+
+    def _on_disconnect(self, _client, _userdata, _flags, reason_code, _properties=None) -> None:
+        if _failed(reason_code):
+            log.warning("Desconectado del broker MQTT %s:%s: %s (reintentando)",
+                        self._host, self._port, reason_code)
 
     def start(self) -> None:
         self._client.connect_async(self._host, self._port)
