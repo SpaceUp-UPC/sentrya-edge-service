@@ -117,29 +117,25 @@ IoT Monitoring se conecta al mismo host con su propio usuario y se suscribe a `s
 
 ## Cambiar umbrales
 
-Los umbrales viven en **dos lugares** que no se sincronizan solos:
+**Manda el YAML del edge** (`edge/config/profiles/<THRESHOLD_PROFILE>.yaml`). Ahí se decide todo lo que pasa en la casa: cuándo la temperatura pasa a WARNING o CRITICAL, cuándo se encienden el ventilador, el buzzer y el humidificador, y cuánto duran la sirena y la ventana de validación. Para calibrar: editar el YAML y reiniciar el edge. No hace falta tocar la nube.
 
-| Dónde | Para qué | Cómo se cambia |
-|---|---|---|
-| Edge: `edge/config/profiles/<THRESHOLD_PROFILE>.yaml` | Accionar ventilador, buzzer y humidificador | Editar el YAML y reiniciar el edge |
-| IoT Monitoring: `thresholds` de cada dispositivo | Generar las alertas en la nube | Actualizar el dispositivo por la API de IoT Monitoring (es un dato, no hace falta redesplegar) |
+IoT Monitoring solo decide si aparece una alerta en la app, y casi siempre sigue al edge:
 
-Equivalencias (los ids están en `edge/config/devices.yaml`):
+| Caso | Quién decide la alerta |
+|---|---|
+| Temperatura | El edge: IoT Monitoring alerta cuando la lectura trae `localState` WARNING o CRITICAL |
+| Intrusión, escalamiento, `device_error` | El edge: cada evento publicado (`value: 1`) supera el máximo por defecto de 0 |
+| Humedad alta | **IoT Monitoring**, con su propio `maxValue` de `1-humidity` (95 %). Ignora `localState` LOW/HIGH |
 
-| Dispositivo en la nube | Umbral | Valor del edge que debe coincidir |
-|---|---|---|
-| `1-temperature` | `maxValue` | Respaldo: IoT Monitoring ya alerta cuando el edge manda `localState` WARNING o CRITICAL. Conviene que sea ≥ `temperature.t1_warning` para no alertar antes que el edge |
-| `1-humidity` | `maxValue` | `humidity.high_above` |
-| `1-humidity` | `minValue` | `humidity.on_below`, si se quiere alerta por humedad baja (con 0 nunca alerta) |
-| `1-intrusion`, `1-escalation` | `maxValue` | Siempre `0`: el edge publica `value: 1` ("lecturas evento", ADR 0001) |
+Los umbrales de IoT Monitoring (`minValue`/`maxValue` de cada dispositivo) quedan fijos desde el registro: su API no permite editarlos ni borrar el dispositivo. Por eso `humidity.high_above` del YAML debe quedar en 95 %. Si se cambia, el edge apaga el humidificador en el nuevo valor, pero la app alerta recién sobre 95 %.
 
-Procedimiento mientras se calibra:
+### Cambiar umbrales desde la app
 
-1. Calibrar solo en el edge: editar el YAML y reiniciar las veces que haga falta.
-2. No tocar la nube durante la calibración.
-3. Al fijar los valores de la demo, pasarlos una sola vez a quien maneja IoT Monitoring para que actualice los dispositivos.
+`PUT /api/v1/spaces/{spaceId}/edge-config` de IoT Monitoring publica en `sentrya/{SPACE_ID}/config` un árbol de umbrales (parcial, con la misma forma que el YAML; por ejemplo `{"temperature":{"t1_warning":30}}`). El edge lo aplica al instante, sin reiniciar. Sin embargo:
 
-Si no coinciden, el edge puede accionar sin que la nube alerte, o al revés. A futuro, IoT Monitoring podría publicar los umbrales en `sentrya/{SPACE_ID}/config` (el edge ya está suscrito), pero en cada arranque manda el YAML.
+- **Dura hasta el próximo reinicio del edge**: al arrancar vuelve a mandar el YAML.
+- **Si el edge está apagado o desconectado del broker cuando se envía, el cambio se pierde.** No se publica con retain, y el edge no recibe mensajes viejos al reconectarse. Hay que reenviarlo.
+- No cambia los umbrales de alerta de IoT Monitoring, solo los del edge.
 
 ## Pruebas automáticas
 

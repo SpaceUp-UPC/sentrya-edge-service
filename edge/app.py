@@ -147,6 +147,8 @@ def build_default_app() -> Flask:
     from edge.actuation.esp32_client import RequestsEsp32Client
     from edge.communication.mqtt_publisher import PahoPublisher
 
+import utils.transport
+import utils.session
     load_dotenv()
     configure_logging()
     settings = Settings.from_env(os.environ)
