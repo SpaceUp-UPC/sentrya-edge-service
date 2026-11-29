@@ -18,8 +18,8 @@ humidity:
   telemetry_seconds: 60
 security:
   correlation_window_seconds: 10
-  validation_window_seconds: 5
-  siren_max_seconds: 5
+  validation_window_seconds: 30   # tiempo para confirmar o rechazar desde la app (MQTT security/validation)
+  siren_max_seconds: 15
   unknown_person_cooldown_seconds: 10
   person_confidence: 0.70
   face_match_confidence: 0.80
